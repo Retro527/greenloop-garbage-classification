@@ -1,0 +1,32 @@
+# ---- Java / Maven ----
+backend/target/
+*.class
+*.log
+
+# ---- H2 database ----
+backend/data/
+*.mv.db
+*.trace.db
+
+# ---- Frontend ----
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/.env.local
+
+# ---- IDE / OS ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ---- Secrets ----
+deploy/.env
+.env
+*.pem
+*.key
+
+# ---- Temp screenshots / profiles ----
+docs/screenshots/.edge-*/
+docs/screenshots/.edge-profile*/

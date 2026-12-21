@@ -1,0 +1,63 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: greenloop-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-greenloop}
+      MYSQL_USER: ${MYSQL_USER:-greenloop}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-greenloop123}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-change-me-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - greenloop
+
+  app:
+    build: ../backend
+    container_name: greenloop-app
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-greenloop}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: ${MYSQL_USER:-greenloop}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-greenloop123}
+      JWT_SECRET: ${JWT_SECRET:-please-change-this-secret-in-production-2026}
+      TZ: Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8081"
+    networks:
+      - greenloop
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: greenloop-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - greenloop
+
+volumes:
+  mysql-data:
+
+networks:
+  greenloop:
+    driver: bridge

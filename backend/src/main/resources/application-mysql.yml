@@ -1,0 +1,32 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/greenloop?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USER:greenloop}
+    password: ${DB_PASSWORD:greenloop123}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  h2:
+    console:
+      enabled: false
+  jackson:
+    time-zone: Asia/Shanghai
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:greenloop-demo-secret-key-please-change-in-production-2026}
+    expiration-ms: ${JWT_EXPIRATION_MS:7200000}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:https://your-domain.example.com}
+
+logging:
+  level:
+    com.greenloop: INFO
