@@ -202,11 +202,17 @@ git config user.email "<GitHub数字ID>+<github用户名>@users.noreply.github.c
 | GitHub 每人提交 | 见第 9 节；代码已按模块拆分，便于两人分别提交 |
 | 不同网络访问 | Docker + Nginx 公网部署；WebSocket 已配置 Upgrade |
 
-## 11. 设计文档与截图
+## 11. 项目报告与答辩材料
 
-- [设计与分工方案](docs/绿循_垃圾分类系统_设计与分工方案.docx)
-- [方案速览](docs/方案速览.md)
+- [项目报告（终稿，Word）](docs/软件工程与UML1班第8组_郭锦洋陈一赫_绿循垃圾分类与回收多端系统_项目报告.docx)
+- [项目报告（PDF）](docs/软件工程与UML1班第8组_郭锦洋陈一赫_绿循垃圾分类与回收多端系统_项目报告.pdf)
+- [接口与代码定位对照表](docs/接口代码对照表.md)
+- [答辩速答](docs/答辩速答.md)
+- [验收前检查清单](docs/验收前检查清单.md)
+- [验收记录](docs/验收记录.md)
+- [旧版设计与分工方案（早期规划过程稿，以实际代码为准）](docs/绿循_垃圾分类系统_设计与分工方案.docx)
 - 截图目录：`docs/screenshots/`
+- 提交材料目录：`提交材料/`（含项目代码压缩包、报告、邮件草稿与提交检查清单）
 
 ![登录](docs/screenshots/01-login.png)
 ![居民首页](docs/screenshots/02-user-home.png)
