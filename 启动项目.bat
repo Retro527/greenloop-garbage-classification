@@ -1,30 +1,34 @@
 @echo off
-chcp 65001 >nul
+setlocal
+title GreenLoop - Garbage Classification System
 cd /d "%~dp0backend"
 
 echo ============================================
-echo   GreenLoop - 垃圾分类与回收多端系统
-echo   后端端口: 8081
+echo   GreenLoop - Garbage Classification System
+echo   Backend port: 8081
 echo ============================================
 
 where java >nul 2>nul
 if errorlevel 1 (
-  echo [ERROR] 没有找到 Java，请先安装 JDK 21 并配置 JAVA_HOME。
+  echo [ERROR] Java was not found. Please install JDK 21 and set JAVA_HOME.
   pause
   exit /b 1
 )
 
 if not exist "target\greenloop.jar" (
-  echo [1/2] 首次运行，正在构建后端...
+  echo [1/2] First run: building backend...
   call mvn -gs ..\scripts\settings.xml -s ..\scripts\settings.xml -q -DskipTests package
   if errorlevel 1 (
-    echo [ERROR] Maven 构建失败，请检查网络或 JDK。
+    echo [ERROR] Maven build failed. Please check network or JDK.
     pause
     exit /b 1
   )
 )
 
-echo [2/2] 启动服务：http://127.0.0.1:8081/u/login
+echo [2/2] Starting server: http://127.0.0.1:8081/u/login
+echo Keep this window open while using the system.
 start "" "http://127.0.0.1:8081/u/login"
 java -jar target\greenloop.jar
+echo.
+echo Server stopped.
 pause
