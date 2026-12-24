@@ -58,7 +58,7 @@
 ├─ frontend/                   Vue 3 源码（三端共用一个 SPA）
 ├─ sql/schema.sql              MySQL 建表脚本（可选）
 ├─ deploy/                     Docker Compose / Nginx
-├─ docs/                       设计与分工方案、验收材料、截图
+├─ docs/                       项目报告与页面截图
 ├─ scripts/                    启动、API/WS 测试脚本
 ├─ 启动项目.bat                Windows 一键启动
 └─ README.md
@@ -207,7 +207,6 @@ git config user.email "<GitHub数字ID>+<github用户名>@users.noreply.github.c
 - [项目报告（Word）](docs/软件工程与UML1班第8组_郭锦洋陈一赫_绿循垃圾分类与回收多端系统_项目报告.docx)
 - [项目报告（PDF）](docs/软件工程与UML1班第8组_郭锦洋陈一赫_绿循垃圾分类与回收多端系统_项目报告.pdf)
 - 截图目录：`docs/screenshots/`
-- 提交材料目录：`提交材料/`（项目代码压缩包与项目报告 Word/PDF）
 
 ![登录](docs/screenshots/01-login.png)
 ![居民首页](docs/screenshots/02-user-home.png)
