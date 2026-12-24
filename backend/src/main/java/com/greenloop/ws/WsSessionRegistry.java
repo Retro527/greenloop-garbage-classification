@@ -34,16 +34,16 @@ public class WsSessionRegistry {
         Long userId = (Long) session.getAttributes().get("userId");
         String role = (String) session.getAttributes().get("role");
         if (userId != null) {
-            Set<WebSocketSession> set = userSessions.get(userId);
-            if (set != null) {
+            userSessions.computeIfPresent(userId, (id, set) -> {
                 set.remove(session);
-            }
+                return set.isEmpty() ? null : set;
+            });
         }
         if (role != null) {
-            Set<WebSocketSession> set = roleSessions.get(role);
-            if (set != null) {
+            roleSessions.computeIfPresent(role, (name, set) -> {
                 set.remove(session);
-            }
+                return set.isEmpty() ? null : set;
+            });
         }
     }
 
@@ -67,6 +67,7 @@ public class WsSessionRegistry {
 
     private void send(WebSocketSession session, Object payload) {
         if (!session.isOpen()) {
+            unregister(session);
             return;
         }
         try {
@@ -74,8 +75,9 @@ public class WsSessionRegistry {
             synchronized (session) {
                 session.sendMessage(new TextMessage(json));
             }
-        } catch (IOException ignored) {
-            // The next reconnect will pull unread messages from the database.
+        } catch (IOException | RuntimeException ignored) {
+            // 推送失败不能影响已提交的业务；移除失效会话，离线消息由下一次补拉恢复。
+            unregister(session);
         }
     }
 }
