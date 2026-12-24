@@ -12,11 +12,15 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.*;
 
 @Service
 public class OrderService {
-    private static final List<String> TIME_SLOTS = List.of("09:00-12:00", "14:00-18:00", "19:00-21:00");
+    private static final Map<String, LocalTime> TIME_SLOTS = Map.of(
+            "09:00-12:00", LocalTime.of(9, 0),
+            "14:00-18:00", LocalTime.of(14, 0),
+            "19:00-21:00", LocalTime.of(19, 0));
 
     private final RecycleOrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
@@ -49,16 +53,7 @@ public class OrderService {
             throw BizException.forbidden("只有居民可以创建回收预约");
         }
         Address address = userService.requireOwnedAddress(loginUser.id(), request.addressId());
-        LocalDate today = LocalDate.now();
-        if (request.appointmentDate().isBefore(today)) {
-            throw BizException.badRequest("预约日期不能早于今天");
-        }
-        if (request.appointmentDate().isAfter(today.plusDays(7))) {
-            throw BizException.badRequest("最多只能预约未来 7 天");
-        }
-        if (!TIME_SLOTS.contains(request.timeSlot())) {
-            throw BizException.badRequest("预约时段不合法");
-        }
+        validateAppointment(request.appointmentDate(), request.timeSlot(), LocalDateTime.now());
         if (request.items() == null || request.items().isEmpty()) {
             throw BizException.badRequest("请至少选择一个回收品类");
         }
@@ -112,6 +107,23 @@ public class OrderService {
                             + "kg，请及时接单。", "ORDER", saved.getId());
         }
         return toView(saved, true);
+    }
+
+    static void validateAppointment(LocalDate appointmentDate, String timeSlot, LocalDateTime now) {
+        LocalDate today = now.toLocalDate();
+        if (appointmentDate.isBefore(today)) {
+            throw BizException.badRequest("预约日期不能早于今天");
+        }
+        if (appointmentDate.isAfter(today.plusDays(7))) {
+            throw BizException.badRequest("最多只能预约未来 7 天");
+        }
+        LocalTime slotStart = TIME_SLOTS.get(timeSlot);
+        if (slotStart == null) {
+            throw BizException.badRequest("预约时段不合法");
+        }
+        if (LocalDateTime.of(appointmentDate, slotStart).isBefore(now.plusHours(2))) {
+            throw BizException.badRequest("预约时段需至少提前 2 小时");
+        }
     }
 
     public List<Dtos.OrderView> list(LoginUser user, String status) {
