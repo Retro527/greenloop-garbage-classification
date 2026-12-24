@@ -17,6 +17,8 @@ import java.util.*;
 
 @Service
 public class OrderService {
+    private static final BigDecimal MIN_ITEM_WEIGHT = new BigDecimal("0.01");
+    private static final BigDecimal MAX_ITEM_WEIGHT = new BigDecimal("50");
     private static final Map<String, LocalTime> TIME_SLOTS = Map.of(
             "09:00-12:00", LocalTime.of(9, 0),
             "14:00-18:00", LocalTime.of(14, 0),
@@ -237,39 +239,58 @@ public class OrderService {
         if (!DomainConstants.OrderStatus.IN_PROGRESS.equals(order.getStatus())) {
             throw BizException.conflict(40901, "当前状态不能完成订单");
         }
+        if (request == null || request.items() == null || request.items().isEmpty()) {
+            throw BizException.badRequest("请填写实际重量");
+        }
         List<OrderItem> orderItems = orderItemRepository.findByOrderIdOrderByIdAsc(id);
         Map<Long, BigDecimal> weights = new HashMap<>();
         for (Dtos.CompleteItem item : request.items()) {
-            weights.put(item.orderItemId(), item.actualWeight());
+            if (item == null || item.orderItemId() == null || item.actualWeight() == null) {
+                throw BizException.badRequest("称重明细不完整");
+            }
+            if (weights.put(item.orderItemId(), item.actualWeight()) != null) {
+                throw BizException.badRequest("称重明细包含重复品类");
+            }
+            if (item.actualWeight().compareTo(MIN_ITEM_WEIGHT) < 0 || item.actualWeight().compareTo(MAX_ITEM_WEIGHT) > 0) {
+                throw BizException.badRequest("单品实际重量需在 0.01–50kg 之间");
+            }
         }
         BigDecimal total = BigDecimal.ZERO;
         int points = 0;
+        Map<Long, BigDecimal> updatedWeights = new LinkedHashMap<>();
         for (OrderItem oi : orderItems) {
             BigDecimal weight = weights.get(oi.getId());
             if (weight == null) {
                 throw BizException.badRequest("请填写所有品类的实际重量");
             }
-            oi.setActualWeight(weight);
-            orderItemRepository.save(oi);
+            updatedWeights.put(oi.getId(), weight);
             total = total.add(weight);
             points += weight.multiply(oi.getPointsPerKg()).setScale(0, RoundingMode.DOWN).intValue();
+        }
+        if (updatedWeights.size() != weights.size()) {
+            throw BizException.badRequest("称重明细包含不属于该订单的品类");
         }
         if (points > 5000) {
             points = 5000;
         }
-        String from = order.getStatus();
-        order.setStatus(DomainConstants.OrderStatus.COMPLETED);
-        order.setActualWeight(total);
-        order.setPointsAwarded(points);
-        order.setCompletedAt(LocalDateTime.now());
-        orderRepository.save(order);
-        addLog(order.getId(), from, order.getStatus(), recycler,
+        LocalDateTime completedAt = LocalDateTime.now();
+        int updated = orderRepository.complete(id, recycler.id(), total, points, completedAt);
+        if (updated == 0) {
+            throw BizException.conflict(40901, "订单状态已变化，不能重复完成");
+        }
+        for (OrderItem oi : orderItems) {
+            oi.setActualWeight(updatedWeights.get(oi.getId()));
+        }
+        orderItemRepository.saveAll(orderItems);
+        RecycleOrder completed = requireOrder(id);
+        String from = DomainConstants.OrderStatus.IN_PROGRESS;
+        addLog(completed.getId(), from, completed.getStatus(), recycler,
                 "完成回收，实际重量 " + total.stripTrailingZeros().toPlainString() + "kg");
-        pointsService.award(order.getUserId(), points, "ORDER:" + order.getId(), order.getId(), "回收订单完成奖励");
-        messageService.send(order.getUserId(), "ORDER", "订单已完成，积分到账",
+        pointsService.award(completed.getUserId(), points, "ORDER:" + completed.getId(), completed.getId(), "回收订单完成奖励");
+        messageService.send(completed.getUserId(), "ORDER", "订单已完成，积分到账",
                 "本单回收 " + total.stripTrailingZeros().toPlainString() + "kg，获得 " + points + " 积分。",
-                "ORDER", order.getId());
-        return toView(order, true);
+                "ORDER", completed.getId());
+        return toView(completed, true);
     }
 
     public List<Dtos.OrderView> pendingForRecycler() {

@@ -1,5 +1,6 @@
 package com.greenloop.web;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -67,13 +68,13 @@ public final class Dtos {
             @NotNull LocalDate appointmentDate,
             @NotBlank String timeSlot,
             @Size(max = 255) String remark,
-            @NotEmpty List<OrderItemRequest> items) {}
+            @NotEmpty List<@Valid @NotNull OrderItemRequest> items) {}
 
     public record CompleteItem(
             @NotNull Long orderItemId,
             @NotNull @DecimalMin(value = "0.01") @DecimalMax(value = "50") BigDecimal actualWeight) {}
 
-    public record CompleteOrderRequest(@NotEmpty List<CompleteItem> items) {}
+    public record CompleteOrderRequest(@NotEmpty List<@Valid @NotNull CompleteItem> items) {}
 
     public record CancelRequest(@Size(max = 255) String reason) {}
 
